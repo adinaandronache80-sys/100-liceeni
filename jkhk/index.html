@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>100 de liceeni au zis</title>
+
+<!-- LIBRĂRIE CONFETTI -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: radial-gradient(circle, #740e0e, #12001f);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* CANVAS ARTIFICII */
+#confetti {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* tot jocul peste artificii */
+body > *:not(#confetti) {
+  position: relative;
+  z-index: 1;
+}
+
+#question {
+  font-size: 32px;
+  margin: 20px 0;
+}
+
+#total {
+  width: 260px;
+  height: 90px;
+  background: linear-gradient(#606061, #979698);
+  border-radius: 45px;
+  font-size: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px black;
+  margin-bottom: 30px;
+}
+
+.board {
+  width: 900px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  align-items: center;
+}
+
+.card {
+  width: 260px;
+  height: 100px;
+  perspective: 1000px;
+  cursor: pointer;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#5544a7, #110637);
+  border-radius: 50px;
+  box-shadow: 0 0 15px black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+
+.card.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front, .back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+}
+
+.front {
+  font-size: 32px;
+}
+
+.back {
+  transform: rotateY(180deg);
+  font-size: 22px;
+  justify-content: space-between;
+}
+
+.points {
+  padding: 8px 16px;
+  border-radius: 25px;
+  color: rgb(255, 255, 255);
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="confetti"></canvas>
+
+<h2 id="question"></h2>
+<div id="total">0</div>
+<div class="board"></div>
+
+<script>
+/* CONFETTI SETUP */
+const confettiCanvas = document.getElementById("confetti");
+const myConfetti = confetti.create(confettiCanvas, {
+  resize: true,
+  useWorker: true
+});
+
+function fireConfetti() {
+  myConfetti({
+    particleCount: 90,
+    spread: 140,
+    startVelocity: 35,
+    gravity: 0.8,
+    origin: { y: 0.6 }
+  });
+}
+
+/* DATE JOC */
+const rounds = [
+  {
+    question: "Ce scuză folosesc liceenii cel mai des când nu și-au făcut tema?",
+    answers: [
+      { text: "Am uitat caietul", points: 50 },
+      { text: "N-am știut", points: 20 },
+      { text: "N-am avut timp", points: 13 },
+      { text: "Nu am înțeles", points: 12 }
+    ]
+  },
+  {
+    question: "Care este cea mai temută oră?",
+    answers: [
+      { text: "Matematică", points: 50 },
+      { text: "Fizică", points: 10 },
+      { text: "Chimie", points: 10 },
+      { text: "Română", points: 10 },
+      { text: "Istoria", points: 10 },
+      { text: "Biologia", points: 10 }
+    ]
+  },
+  {
+    question: "Ce fac liceenii seara înainte de test?",
+    answers: [
+      { text: "Învăță", points: 20 },
+      { text: "Repetă", points: 15 },
+      { text: "Stau pe telefon", points: 14 },
+      { text: "Dorm", points: 13 },
+      { text: "Nu fac nimic", points: 12 },
+      { text: "Se stresează", points: 10 }
+    ]
+  }
+];
+
+let currentRound = 0;
+let total = 0;
+
+/* RENDER RUNDA */
+function renderRound() {
+  total = 0;
+  document.getElementById("total").innerText = total;
+  document.getElementById("question").innerText = rounds[currentRound].question;
+
+  const board = document.querySelector(".board");
+  board.innerHTML = "";
+
+  const col1 = document.createElement("div");
+  col1.className = "column";
+  const col2 = document.createElement("div");
+  col2.className = "column";
+
+  rounds[currentRound].answers.forEach((ans, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="inner">
+        <div class="front">${i + 1}</div>
+        <div class="back">
+          <span>${ans.text}</span>
+          <span class="points">${ans.points}</span>
+        </div>
+      </div>
+    `;
+    card.onclick = () => flipCard(card, ans.points);
+
+    if (i < 3) col1.appendChild(card);
+    else col2.appendChild(card);
+  });
+
+  board.appendChild(col1);
+  board.appendChild(col2);
+}
+
+/* FLIP CARD */
+function flipCard(card, points) {
+  if (card.classList.contains("flipped")) return;
+
+  card.classList.add("flipped");
+  total += points;
+  document.getElementById("total").innerText = total;
+
+  fireConfetti(); // 🎆 ARTIFICII LA FIECARE CARD
+}
+
+/* TRECERE RUNDA – CLICK PE FUNDAL */
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".card") && !e.target.closest("#total")) {
+    if (currentRound < rounds.length - 1) {
+      currentRound++;
+      renderRound();
+    }
+  }
+});
+
+/* START */
+renderRound();
+</script>
+
+</body>
+</html>
